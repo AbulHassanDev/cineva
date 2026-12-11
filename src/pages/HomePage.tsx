@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { MessageSquare } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { Button } from '../components/common/Button';
 import { SearchBar } from '../components/common/SearchBar';
 import { CarouselSkeleton, HeroSkeleton } from '../components/common/LoadingSkeleton';
 import { ErrorState } from '../components/common/ErrorState';
@@ -8,11 +10,13 @@ import { MovieCarousel } from '../components/movies/MovieCarousel';
 import { TrailerModal } from '../components/movies/TrailerModal';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories, useHomeCatalog } from '../hooks/useCatalog';
+import { useRecommendationChat } from '../hooks/useRecommendationChat';
 import type { TitleRecord } from '../types/catalog';
 import { updatePageMeta } from '../utils/seo';
 
 export function HomePage() {
   const { preferredLanguage } = useAuth();
+  const { openChat } = useRecommendationChat();
   const homeQuery = useHomeCatalog();
   const categoriesQuery = useCategories();
   const [trailerTitle, setTrailerTitle] = useState<TitleRecord | null>(null);
@@ -36,10 +40,16 @@ export function HomePage() {
 
   return (
     <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 space-y-8 sm:space-y-10">
-      {/* Search + Quick Categories Strip */}
+      {/* Search + Quick Collections + Mood Concierge Strip */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="w-full lg:max-w-md">
-          <SearchBar compact />
+        <div className="flex items-center gap-2.5 w-full lg:max-w-lg">
+          <div className="flex-1 min-w-0">
+            <SearchBar compact />
+          </div>
+          <Button variant="secondary" size="md" onClick={() => openChat()} className="shrink-0">
+            <MessageSquare className="w-4 h-4 text-[#FF5A36]" aria-hidden="true" />
+            <span>Ask AI</span>
+          </Button>
         </div>
         {categories.length > 0 && (
           <nav aria-label="Quick collections" className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">

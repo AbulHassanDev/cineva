@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { MessageSquare } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
@@ -8,9 +9,11 @@ import { SearchBar } from '../components/common/SearchBar';
 import { MovieGrid } from '../components/movies/MovieGrid';
 import { useSearchCatalog } from '../hooks/useCatalog';
 import { useDebounce } from '../hooks/useDebounce';
+import { useRecommendationChat } from '../hooks/useRecommendationChat';
 import { updatePageMeta } from '../utils/seo';
 
 export function SearchPage() {
+  const { openChat } = useRecommendationChat();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialQ = searchParams.get('q') || '';
   const [queryText, setQueryText] = useState(initialQ);
@@ -57,7 +60,17 @@ export function SearchPage() {
   return (
     <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">
       <div className="space-y-4">
-        <h1 className="text-2xl sm:text-3xl font-bold text-white">Search Catalog</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white">Search Catalog</h1>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => openChat(queryText ? `Recommend titles similar to ${queryText}` : undefined)}
+          >
+            <MessageSquare className="w-4 h-4 text-[#FF5A36]" aria-hidden="true" />
+            Ask Mood Concierge
+          </Button>
+        </div>
         <div className="max-w-2xl">
           <SearchBar initialQuery={queryText} onQueryCommit={handleCommit} autoFocus />
         </div>

@@ -135,3 +135,27 @@ export interface ContentSourceRecord {
   expiresAt: string | null;
   updatedAt?: unknown;
 }
+
+export interface ChatRecommendationItem {
+  catalogId: string | null;
+  title: string;
+  type: TitleType;
+  year: string;
+  reason: string;
+  matchedTitle: TitleRecord | null;
+}
+
+export interface RecommendationChatResponse {
+  reply: string;
+  recommendations: ChatRecommendationItem[];
+  followUpSuggestions: string[];
+}
+
+export interface ChatMessage {
+  id: string;
+  role: 'user' | 'model';
+  text: string;
+  recommendations?: ChatRecommendationItem[];
+  followUpSuggestions?: string[];
+}
+

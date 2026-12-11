@@ -14,6 +14,10 @@ import {
   searchCatalog,
   upsertAdminOverride,
 } from '../services/tmdbService.ts';
+import {
+  GeminiServiceError,
+  generateConversationalRecommendations,
+} from '../services/recommendationService.ts';
 import type { TitleRecord } from '../types.ts';
 
 export const apiRouter = Router();
@@ -436,4 +440,46 @@ apiRouter.post('/admin/sources', rateLimit(20, 60_000), requireAdmin, (req, res)
   };
   upsertContentSource(record);
   res.status(201).json({ source: record });
+});
+
+// POST /api/recommendations/chat — AI-powered conversational mood & preference recommendations
+apiRouter.post('/recommendations/chat', rateLimit(25, 60_000), async (req, res) => {
+  const chatSchema = z.object({
+    messages: z
+      .array(
+        z.object({
+          role: z.enum(['user', 'model']),
+          text: z.string().trim().min(1).max(600),
+        })
+      )
+      .min(1)
+      .max(16),
+    preferredLanguage: z.string().max(16).optional(),
+  });
+
+  const parsed = chatSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: 'Please enter a valid recommendation prompt.',
+      code: 'INVALID_CHAT_REQUEST',
+    });
+    return;
+  }
+
+  try {
+    const result = await generateConversationalRecommendations({
+      messages: parsed.data.messages,
+      preferredLanguage: parsed.data.preferredLanguage,
+    });
+    res.json(result);
+  } catch (error) {
+    if (error instanceof GeminiServiceError) {
+      res.status(error.status).json({ error: error.message, code: error.code });
+      return;
+    }
+    res.status(502).json({
+      error: 'Unable to generate recommendations right now. Please try again.',
+      code: 'RECOMMENDATION_FAILED',
+    });
+  }
 });

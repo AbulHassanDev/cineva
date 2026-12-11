@@ -3,8 +3,10 @@ import { MotionConfig } from 'motion/react';
 import type { ReactNode } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { ErrorBoundary } from '../components/common/ErrorBoundary';
+import { RecommendationChatDrawer } from '../components/movies/RecommendationChatDrawer';
 import { LoginModal } from '../components/user/LoginModal';
 import { FirebaseAuthProvider } from '../hooks/useAuth';
+import { RecommendationChatProvider } from '../hooks/useRecommendationChat';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -22,8 +24,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <MotionConfig reducedMotion="user">
           <FirebaseAuthProvider>
             <BrowserRouter>
-              {children}
-              <LoginModal />
+              <RecommendationChatProvider>
+                {children}
+                <LoginModal />
+                <RecommendationChatDrawer />
+              </RecommendationChatProvider>
             </BrowserRouter>
           </FirebaseAuthProvider>
         </MotionConfig>
