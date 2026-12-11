@@ -32,6 +32,7 @@ function getFirebaseProjectId(): string | null {
 
   const candidates = [
     path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    new URL('../firebase-applet-config.json', import.meta.url),
     new URL('../../firebase-applet-config.json', import.meta.url),
   ];
 
