@@ -1,0 +1,6 @@
+{
+  "name": "Cineva",
+  "description": "Curated movie and TV series discovery platform with search, regional collections, official trailers, and personal watchlists.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

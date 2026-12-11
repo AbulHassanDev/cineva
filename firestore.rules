@@ -1,0 +1,332 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'malikabulhassan99@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'preferredLanguage', 'preferredRegion', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() <= 16))
+        && (!('preferredRegion' in data) || (data.preferredRegion is string && data.preferredRegion.size() <= 16))
+        && data.role in ['viewer', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidCatalogTitle(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'title', 'overview', 'releaseDate', 'genres',
+          'originalLanguage', 'categoryIds', 'isFeatured', 'isPublished',
+          'playbackStatus', 'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tmdbId', 'type', 'title', 'overview', 'posterPath', 'backdropPath',
+          'releaseDate', 'rating', 'genres', 'originalLanguage', 'categoryIds',
+          'trailerUrl', 'runtime', 'isFeatured', 'isPublished', 'playbackStatus',
+          'updatedAt', 'updatedBy'
+        ])
+        && isValidId(data.id)
+        && (!('tmdbId' in data) || data.tmdbId == null || data.tmdbId is number)
+        && data.type in ['movie', 'tv']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.overview is string && data.overview.size() <= 2000
+        && (!('posterPath' in data) || (data.posterPath is string && data.posterPath.size() <= 500))
+        && (!('backdropPath' in data) || (data.backdropPath is string && data.backdropPath.size() <= 500))
+        && data.releaseDate is string && data.releaseDate.size() <= 32
+        && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 0 && data.rating <= 10))
+        && data.genres is list && data.genres.size() <= 10 && (data.genres.size() == 0 || (data.genres[0] is string && data.genres[0].size() <= 64))
+        && data.originalLanguage is string && data.originalLanguage.size() <= 16
+        && data.categoryIds is list && data.categoryIds.size() <= 10 && (data.categoryIds.size() == 0 || (data.categoryIds[0] is string && data.categoryIds[0].size() <= 64))
+        && (!('trailerUrl' in data) || (data.trailerUrl is string && data.trailerUrl.size() <= 500))
+        && (!('runtime' in data) || data.runtime == null || (data.runtime is number && data.runtime >= 0 && data.runtime <= 2000))
+        && data.isFeatured is bool
+        && data.isPublished is bool
+        && data.playbackStatus in ['unavailable', 'trailer_only', 'licensed']
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['slug', 'name', 'displayOrder', 'isActive'])
+        && data.keys().hasOnly(['slug', 'name', 'description', 'displayOrder', 'isActive'])
+        && data.slug is string && data.slug.size() >= 1 && data.slug.size() <= 64 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.displayOrder is number
+        && data.isActive is bool;
+    }
+
+    function isValidGenre(data) {
+      return data.keys().hasAll(['id', 'name'])
+        && data.keys().hasOnly(['id', 'name', 'tmdbGenreId'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 64
+        && (!('tmdbGenreId' in data) || data.tmdbGenreId is number);
+    }
+
+    function isValidWatchlistItem(data) {
+      return data.keys().hasAll(['userId', 'titleId', 'type', 'title', 'addedAt'])
+        && data.keys().hasOnly(['userId', 'titleId', 'type', 'title', 'posterPath', 'releaseDate', 'rating', 'originalLanguage', 'addedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.titleId)
+        && data.type in ['movie', 'tv']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && (!('posterPath' in data) || (data.posterPath is string && data.posterPath.size() <= 500))
+        && (!('releaseDate' in data) || (data.releaseDate is string && data.releaseDate.size() <= 32))
+        && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 0 && data.rating <= 10))
+        && (!('originalLanguage' in data) || (data.originalLanguage is string && data.originalLanguage.size() <= 16))
+        && data.addedAt is timestamp;
+    }
+
+    function isValidWatchProgress(data) {
+      return data.keys().hasAll(['userId', 'titleId', 'positionSeconds', 'durationSeconds', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'titleId', 'episodeKey', 'positionSeconds', 'durationSeconds', 'updatedAt'])
+        && isValidId(data.userId)
+        && isValidId(data.titleId)
+        && (!('episodeKey' in data) || (data.episodeKey is string && data.episodeKey.size() <= 64))
+        && data.positionSeconds is number && data.positionSeconds >= 0
+        && data.durationSeconds is number && data.durationSeconds >= 0
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidContentSource(data) {
+      return data.keys().hasAll(['titleId', 'provider', 'sourceType', 'sourceReference', 'territories', 'isLicensed', 'licenseStatus', 'updatedAt'])
+        && data.keys().hasOnly(['titleId', 'provider', 'sourceType', 'sourceReference', 'territories', 'isLicensed', 'licenseStatus', 'expiresAt', 'updatedAt'])
+        && isValidId(data.titleId)
+        && data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 100
+        && data.sourceType in ['hls', 'dash', 'mp4']
+        && data.sourceReference is string && data.sourceReference.size() >= 1 && data.sourceReference.size() <= 500
+        && data.territories is list && data.territories.size() <= 20 && (data.territories.size() == 0 || (data.territories[0] is string && data.territories[0].size() <= 16))
+        && data.isLicensed is bool
+        && data.licenseStatus in ['active', 'expired', 'revoked', 'pending']
+        && (!('expiresAt' in data) || data.expiresAt == null || (data.expiresAt is string && data.expiresAt.size() <= 64))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppSetting(data) {
+      return data.keys().hasAll(['featuredTitleId', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['featuredTitleId', 'heroSubtitle', 'announcementText', 'updatedAt', 'updatedBy'])
+        && isValidId(data.featuredTitleId)
+        && (!('heroSubtitle' in data) || (data.heroSubtitle is string && data.heroSubtitle.size() <= 300))
+        && (!('announcementText' in data) || (data.announcementText is string && data.announcementText.size() <= 300))
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy.size() <= 128;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Users (PII Isolated: strict owner or admin read/write)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().role == 'viewer' || isAdmin());
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'preferredLanguage', 'preferredRegion', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // 2. Admins (RBAC source of truth)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminRole(incoming())
+        && incoming().grantedAt == request.time;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Catalog Titles (Public read for published titles; Admin write)
+    match /titles/{titleId} {
+      allow get: if isValidId(titleId) && (existing().isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isValidId(titleId)
+        && isAdmin()
+        && isValidCatalogTitle(incoming())
+        && incoming().id == titleId
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isValidId(titleId)
+        && isAdmin()
+        && isValidCatalogTitle(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tmdbId', 'type', 'title', 'overview', 'posterPath', 'backdropPath',
+          'releaseDate', 'rating', 'genres', 'originalLanguage', 'categoryIds',
+          'trailerUrl', 'runtime', 'isFeatured', 'isPublished', 'playbackStatus',
+          'updatedAt', 'updatedBy'
+        ]);
+      allow delete: if isValidId(titleId) && isAdmin();
+    }
+
+    // 4. Categories (Public read for active categories; Admin write)
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId) && (existing().isActive == true || isAdmin());
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow update: if isValidId(categoryId)
+        && isAdmin()
+        && isValidCategory(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['slug', 'name', 'description', 'displayOrder', 'isActive']);
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // 5. Genres (Public read; Admin write)
+    match /genres/{genreId} {
+      allow get: if isValidId(genreId);
+      allow list: if true;
+      allow create: if isValidId(genreId) && isAdmin() && isValidGenre(incoming()) && incoming().id == genreId;
+      allow update: if isValidId(genreId)
+        && isAdmin()
+        && isValidGenre(incoming())
+        && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tmdbGenreId']);
+      allow delete: if isValidId(genreId) && isAdmin();
+    }
+
+    // 6. Watchlists (Strict owner isolation)
+    match /watchlists/{watchlistId} {
+      allow get: if isValidId(watchlistId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(watchlistId)
+        && isVerifiedUser()
+        && isValidWatchlistItem(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().addedAt == request.time;
+      allow update: if isValidId(watchlistId)
+        && isVerifiedUser()
+        && isValidWatchlistItem(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().titleId == existing().titleId
+        && incoming().addedAt == existing().addedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'posterPath', 'releaseDate', 'rating', 'originalLanguage']);
+      allow delete: if isValidId(watchlistId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 7. Watch Progress (Strict owner isolation)
+    match /watchProgress/{progressId} {
+      allow get: if isValidId(progressId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isValidId(progressId)
+        && isVerifiedUser()
+        && isValidWatchProgress(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(progressId)
+        && isVerifiedUser()
+        && isValidWatchProgress(incoming())
+        && existing().userId == request.auth.uid
+        && incoming().userId == existing().userId
+        && incoming().titleId == existing().titleId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['episodeKey', 'positionSeconds', 'durationSeconds', 'updatedAt']);
+      allow delete: if isValidId(progressId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    // 8. Content Sources (Admin-only client access; viewers checked server-side)
+    match /contentSources/{sourceId} {
+      allow get: if isValidId(sourceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(sourceId)
+        && isAdmin()
+        && isValidContentSource(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(sourceId)
+        && isAdmin()
+        && isValidContentSource(incoming())
+        && incoming().titleId == existing().titleId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['provider', 'sourceType', 'sourceReference', 'territories', 'isLicensed', 'licenseStatus', 'expiresAt', 'updatedAt']);
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+
+    // 9. App Settings (Public read; Admin write)
+    match /appSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidAppSetting(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid;
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidAppSetting(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['featuredTitleId', 'heroSubtitle', 'announcementText', 'updatedAt', 'updatedBy']);
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+  }
+}

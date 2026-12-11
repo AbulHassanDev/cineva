@@ -1,0 +1,407 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user profile and discovery preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "preferredRegion": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "role": {
+          "type": "string",
+          "enum": ["viewer", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Protected administrator membership records.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedAt"]
+    },
+    "CatalogTitle": {
+      "title": "CatalogTitle",
+      "description": "Curated movie or TV series metadata and publication state.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tmdbId": {
+          "type": "number"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "overview": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "posterPath": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "backdropPath": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "releaseDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "rating": {
+          "type": "number"
+        },
+        "genres": {
+          "type": "array"
+        },
+        "originalLanguage": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "categoryIds": {
+          "type": "array"
+        },
+        "trailerUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "runtime": {
+          "type": "number"
+        },
+        "isFeatured": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "playbackStatus": {
+          "type": "string",
+          "enum": ["unavailable", "trailer_only", "licensed"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "overview",
+        "releaseDate",
+        "genres",
+        "originalLanguage",
+        "categoryIds",
+        "isFeatured",
+        "isPublished",
+        "playbackStatus",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "Genre": {
+      "title": "Genre",
+      "description": "Genre definition record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "tmdbGenreId": {
+          "type": "number"
+        }
+      },
+      "required": ["id", "name"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Curated category and regional collection definition.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "isActive": {
+          "type": "boolean"
+        }
+      },
+      "required": ["slug", "name", "displayOrder", "isActive"]
+    },
+    "WatchlistItem": {
+      "title": "WatchlistItem",
+      "description": "User saved title in personal watchlist.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["movie", "tv"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "posterPath": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "releaseDate": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "rating": {
+          "type": "number"
+        },
+        "originalLanguage": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "addedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "titleId", "type", "title", "addedAt"]
+    },
+    "WatchProgress": {
+      "title": "WatchProgress",
+      "description": "User playback progress for verified licensed titles.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "titleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "episodeKey": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "positionSeconds": {
+          "type": "number"
+        },
+        "durationSeconds": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "titleId", "positionSeconds", "durationSeconds", "updatedAt"]
+    },
+    "ContentSource": {
+      "title": "ContentSource",
+      "description": "Verified licensed playback source metadata protected from public reads.",
+      "type": "object",
+      "properties": {
+        "titleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["hls", "dash", "mp4"]
+        },
+        "sourceReference": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "territories": {
+          "type": "array"
+        },
+        "isLicensed": {
+          "type": "boolean"
+        },
+        "licenseStatus": {
+          "type": "string",
+          "enum": ["active", "expired", "revoked", "pending"]
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "titleId",
+        "provider",
+        "sourceType",
+        "sourceReference",
+        "territories",
+        "isLicensed",
+        "licenseStatus",
+        "updatedAt"
+      ]
+    },
+    "AppSetting": {
+      "title": "AppSetting",
+      "description": "Homepage featured configuration and operational settings.",
+      "type": "object",
+      "properties": {
+        "featuredTitleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "heroSubtitle": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "announcementText": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["featuredTitleId", "updatedAt", "updatedBy"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles and language/region preferences."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Server/owner managed administrator role assignments."
+    },
+    "/titles/{titleId}": {
+      "schema": { "$ref": "#/entities/CatalogTitle" },
+      "description": "Admin-curated catalog entries and publication overrides."
+    },
+    "/genres/{genreId}": {
+      "schema": { "$ref": "#/entities/Genre" },
+      "description": "Public genre definitions."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Public collection category definitions."
+    },
+    "/watchlists/{watchlistId}": {
+      "schema": { "$ref": "#/entities/WatchlistItem" },
+      "description": "User personal saved watchlist records."
+    },
+    "/watchProgress/{progressId}": {
+      "schema": { "$ref": "#/entities/WatchProgress" },
+      "description": "User playback progress records."
+    },
+    "/contentSources/{sourceId}": {
+      "schema": { "$ref": "#/entities/ContentSource" },
+      "description": "Admin-managed licensed playback sources and territory rights."
+    },
+    "/appSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSetting" },
+      "description": "Homepage featured selection and editorial configuration."
+    }
+  }
+}
