@@ -173,6 +173,7 @@ apiRouter.get('/artwork/:kind/:id', async (req, res) => {
 apiRouter.get('/home', async (_req, res) => {
   try {
     const data = await getHomeSections();
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     res.json(data);
   } catch {
     res.status(500).json({ error: 'Failed to load homepage collections', code: 'HOME_LOAD_FAILED' });
@@ -188,6 +189,7 @@ apiRouter.get('/titles', async (req, res) => {
   }
   try {
     const result = await getFilteredTitles(parsed.data);
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Failed to load titles', code: 'TITLES_LOAD_FAILED' });
@@ -203,6 +205,7 @@ apiRouter.get('/search', rateLimit(60, 60_000), async (req, res) => {
   }
   try {
     const result = await searchCatalog(parsed.data);
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Search service unavailable', code: 'SEARCH_FAILED' });
@@ -211,6 +214,7 @@ apiRouter.get('/search', rateLimit(60, 60_000), async (req, res) => {
 
 // GET /api/categories
 apiRouter.get('/categories', (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=1800');
   res.json({
     categories: getCategoriesList(),
     usingDemoData: !isTmdbConfigured(),
@@ -231,6 +235,7 @@ apiRouter.get('/categories/:slug', async (req, res) => {
       res.status(404).json({ error: 'Category not found', code: 'NOT_FOUND' });
       return;
     }
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     res.json(result);
   } catch {
     res.status(500).json({ error: 'Failed to load category', code: 'CATEGORY_FAILED' });
@@ -250,6 +255,7 @@ apiRouter.get('/titles/:id', async (req, res) => {
       res.status(404).json({ error: 'Title not found', code: 'NOT_FOUND' });
       return;
     }
+    res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
     res.json({ title, usingDemoData: title.dataSource === 'demo_seed' });
   } catch {
     res.status(500).json({ error: 'Failed to load title details', code: 'TITLE_DETAIL_FAILED' });
@@ -265,6 +271,7 @@ apiRouter.get('/titles/:id/similar', async (req, res) => {
   }
   try {
     const items = await getSimilarTitles(idParsed.data);
+    res.setHeader('Cache-Control', 'public, max-age=120, s-maxage=600, stale-while-revalidate=1200');
     res.json({ items });
   } catch {
     res.status(500).json({ error: 'Failed to load similar titles', code: 'SIMILAR_FAILED' });
@@ -273,6 +280,7 @@ apiRouter.get('/titles/:id/similar', async (req, res) => {
 
 // GET /api/titles/:id/sources — Server-side playback entitlement verification
 apiRouter.get('/titles/:id/sources', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const idParsed = safeIdSchema.safeParse(req.params.id);
   const territoryParsed = z.string().min(2).max(16).regex(/^[A-Za-z]+$/).default('US').safeParse(req.query.territory);
   if (!idParsed.success || !territoryParsed.success) {
@@ -289,6 +297,7 @@ apiRouter.get('/titles/:id/sources', async (req, res) => {
 
 // GET /api/profile (Protected)
 apiRouter.get('/profile', rateLimit(40, 60_000), requireAuth, (req: RequestWithAuth, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.json({
     uid: req.authUser?.uid,
     email: req.authUser?.email,
@@ -300,6 +309,7 @@ apiRouter.get('/profile', rateLimit(40, 60_000), requireAuth, (req: RequestWithA
 
 // GET /api/watchlist (Protected)
 apiRouter.get('/watchlist', rateLimit(40, 60_000), requireAuth, (req: RequestWithAuth, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const uid = req.authUser!.uid;
   const items = Array.from(serverWatchlistIndex.get(uid)?.values() || []);
   res.json({ items });
@@ -307,6 +317,7 @@ apiRouter.get('/watchlist', rateLimit(40, 60_000), requireAuth, (req: RequestWit
 
 // POST /api/watchlist (Protected)
 apiRouter.post('/watchlist', rateLimit(30, 60_000), requireAuth, (req: RequestWithAuth, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const schema = z.object({
     titleId: safeIdSchema,
     title: z.string().min(1).max(200),
@@ -330,6 +341,7 @@ apiRouter.post('/watchlist', rateLimit(30, 60_000), requireAuth, (req: RequestWi
 
 // DELETE /api/watchlist/:id (Protected)
 apiRouter.delete('/watchlist/:id', rateLimit(30, 60_000), requireAuth, (req: RequestWithAuth, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const idParsed = safeIdSchema.safeParse(req.params.id);
   if (!idParsed.success) {
     res.status(400).json({ error: 'Invalid title ID', code: 'INVALID_ID' });
@@ -345,6 +357,7 @@ apiRouter.delete('/watchlist/:id', rateLimit(30, 60_000), requireAuth, (req: Req
 
 // GET /api/admin/summary (Protected Admin)
 apiRouter.get('/admin/summary', rateLimit(30, 60_000), requireAdmin, (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const titles = getAllBaseTitles();
   res.json({
     totalTitles: titles.length,
@@ -358,6 +371,7 @@ apiRouter.get('/admin/summary', rateLimit(30, 60_000), requireAdmin, (_req, res)
 
 // POST /api/admin/titles (Protected Admin)
 apiRouter.post('/admin/titles', rateLimit(20, 60_000), requireAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const parsed = adminTitleBodySchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: 'Invalid catalog title payload', code: 'INVALID_BODY', details: parsed.error.flatten() });
@@ -393,6 +407,7 @@ apiRouter.post('/admin/titles', rateLimit(20, 60_000), requireAdmin, (req, res) 
 
 // PATCH /api/admin/titles/:id (Protected Admin)
 apiRouter.patch('/admin/titles/:id', rateLimit(20, 60_000), requireAdmin, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const idParsed = safeIdSchema.safeParse(req.params.id);
   const parsed = adminTitleBodySchema.partial().safeParse(req.body);
   if (!idParsed.success || !parsed.success) {
@@ -417,6 +432,7 @@ apiRouter.patch('/admin/titles/:id', rateLimit(20, 60_000), requireAdmin, async 
 
 // POST /api/admin/sources (Protected Admin)
 apiRouter.post('/admin/sources', rateLimit(20, 60_000), requireAdmin, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const schema = z.object({
     titleId: safeIdSchema,
     provider: z.string().min(1).max(100),
@@ -444,6 +460,7 @@ apiRouter.post('/admin/sources', rateLimit(20, 60_000), requireAdmin, (req, res)
 
 // POST /api/recommendations/chat — AI-powered conversational mood & preference recommendations
 apiRouter.post('/recommendations/chat', rateLimit(25, 60_000), async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const chatSchema = z.object({
     messages: z
       .array(

@@ -6,6 +6,7 @@ import { AuthorizedPlayer } from '../components/movies/AuthorizedPlayer';
 import { TrailerModal } from '../components/movies/TrailerModal';
 import { useAuth } from '../hooks/useAuth';
 import { usePlaybackEntitlement, useTitleDetail } from '../hooks/useCatalog';
+import { trackTrailerPlay } from '../services/analyticsService';
 import { getDetailPath } from '../utils/media';
 import { updatePageMeta } from '../utils/seo';
 
@@ -29,7 +30,9 @@ export function WatchPage() {
       updatePageMeta({
         title: `Watch ${title.title} – Cineva`,
         description: `Playback availability and official trailer for ${title.title}.`,
-        canonicalPath: `/watch/${title.id}`,
+        canonicalPath: `/watch/${encodeURIComponent(title.id)}`,
+        robots: 'noindex, nofollow',
+        ogImage: title.backdropPath || title.posterPath || '/favicon.svg',
       });
     }
   }, [title]);
@@ -78,7 +81,10 @@ export function WatchPage() {
       <AuthorizedPlayer
         title={title}
         entitlement={entitlementQuery.data}
-        onOpenTrailer={() => setTrailerOpen(true)}
+        onOpenTrailer={() => {
+          setTrailerOpen(true);
+          trackTrailerPlay({ titleId: title.id, type: title.type, source: 'watch' });
+        }}
       />
 
       <TrailerModal

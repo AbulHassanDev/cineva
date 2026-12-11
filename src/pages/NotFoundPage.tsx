@@ -8,6 +8,7 @@ export function NotFoundPage() {
     updatePageMeta({
       title: 'Page Not Found – Cineva',
       description: 'The requested page could not be found on Cineva.',
+      robots: 'noindex, nofollow',
     });
   }, []);
 

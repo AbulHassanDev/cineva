@@ -10,7 +10,8 @@ import { TrailerModal } from '../components/movies/TrailerModal';
 import { WatchlistButton } from '../components/user/WatchlistButton';
 import { useAuth } from '../hooks/useAuth';
 import { usePlaybackEntitlement, useSimilarTitles, useTitleDetail } from '../hooks/useCatalog';
-import { updatePageMeta } from '../utils/seo';
+import { trackTitleView, trackTrailerPlay } from '../services/analyticsService';
+import { buildTitleJsonLd, updatePageMeta } from '../utils/seo';
 
 export function DetailsPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -37,10 +38,26 @@ export function DetailsPage() {
       updatePageMeta({
         title: `${title.title} – Cineva`,
         description: title.overview.slice(0, 155),
-        canonicalPath: title.type === 'tv' ? `/series/${title.id}` : `/title/${title.id}`,
+        canonicalPath:
+          title.type === 'tv'
+            ? `/series/${encodeURIComponent(title.id)}`
+            : `/title/${encodeURIComponent(title.id)}`,
+        ogType: title.type === 'tv' ? 'video.tv_show' : 'video.movie',
+        ogImage: title.backdropPath || title.posterPath || '/favicon.svg',
+        jsonLd: buildTitleJsonLd(title, entitlementQuery.data),
       });
     }
-  }, [title]);
+  }, [title, entitlementQuery.data]);
+
+  useEffect(() => {
+    if (title) {
+      trackTitleView({
+        titleId: title.id,
+        type: title.type,
+        language: title.originalLanguage,
+      });
+    }
+  }, [title?.id]);
 
   if (detailQuery.isLoading) {
     return (
@@ -119,7 +136,14 @@ export function DetailsPage() {
             {/* Primary Action Row */}
             <div className="pt-2 flex flex-wrap items-center gap-3">
               {title.trailerUrl && (
-                <Button variant="primary" size="md" onClick={() => setTrailerOpen(true)}>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => {
+                    setTrailerOpen(true);
+                    trackTrailerPlay({ titleId: title.id, type: title.type, source: 'details' });
+                  }}
+                >
                   <Play className="w-4 h-4 fill-current" aria-hidden="true" />
                   Watch Official Trailer
                 </Button>

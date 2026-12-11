@@ -56,6 +56,7 @@ export function AdminPage() {
       title: 'Catalog Administration – Cineva',
       description: 'Protected catalog management and verified distribution source registry.',
       canonicalPath: '/admin',
+      robots: 'noindex, nofollow',
     });
   }, []);
 

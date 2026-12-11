@@ -5,6 +5,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { trackConciergeEvent } from '../services/analyticsService';
 import { apiRequest } from '../services/apiClient';
 import type { ChatMessage, RecommendationChatResponse } from '../types/catalog';
 import { useAuth } from './useAuth';
@@ -83,6 +84,10 @@ export function RecommendationChatProvider({ children }: { children: ReactNode }
           followUpSuggestions: res.followUpSuggestions,
         };
         setMessages((prev) => [...prev, modelMsg]);
+        trackConciergeEvent({
+          action: 'prompt_sent',
+          recommendationsCount: res.recommendations.length,
+        });
       } catch (err) {
         setError(
           err instanceof Error
@@ -99,6 +104,7 @@ export function RecommendationChatProvider({ children }: { children: ReactNode }
   const openChat = useCallback(
     (initialPrompt?: string) => {
       setIsOpen(true);
+      trackConciergeEvent({ action: 'open' });
       if (initialPrompt && initialPrompt.trim()) {
         void sendMessage(initialPrompt);
       }

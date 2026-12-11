@@ -6,7 +6,7 @@ import { CardGridSkeleton } from '../components/common/LoadingSkeleton';
 import { MovieGrid } from '../components/movies/MovieGrid';
 import { useAuth } from '../hooks/useAuth';
 import { useFilteredTitles } from '../hooks/useCatalog';
-import { updatePageMeta } from '../utils/seo';
+import { buildCollectionJsonLd, updatePageMeta } from '../utils/seo';
 
 const GENRES = ['all', 'Action', 'Drama', 'Thriller', 'Sci-Fi', 'Comedy', 'Mystery', 'Romance', 'Crime'];
 const LANGUAGES = [
@@ -27,14 +27,6 @@ export function MoviesPage() {
   const [sort, setSort] = useState<'release' | 'rating' | 'title'>('release');
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    updatePageMeta({
-      title: 'Movies – Cineva',
-      description: 'Browse curated feature films across Hollywood, Bollywood, South Indian, and Punjabi cinema.',
-      canonicalPath: '/movies',
-    });
-  }, []);
-
   const query = useFilteredTitles({
     type: 'movie',
     genre,
@@ -44,6 +36,24 @@ export function MoviesPage() {
     page,
     limit: 18,
   });
+
+  useEffect(() => {
+    const items = query.data?.items || [];
+    const description =
+      'Browse curated feature films across Hollywood, Bollywood, South Indian, and Punjabi cinema.';
+    updatePageMeta({
+      title: 'Movies – Cineva',
+      description,
+      canonicalPath: '/movies',
+      ogImage: items[0]?.backdropPath || items[0]?.posterPath || '/favicon.svg',
+      jsonLd: buildCollectionJsonLd({
+        name: 'Movies – Cineva',
+        description,
+        path: '/movies',
+        items,
+      }),
+    });
+  }, [query.data?.items]);
 
   return (
     <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">

@@ -11,8 +11,9 @@ import { TrailerModal } from '../components/movies/TrailerModal';
 import { useAuth } from '../hooks/useAuth';
 import { useCategories, useHomeCatalog } from '../hooks/useCatalog';
 import { useRecommendationChat } from '../hooks/useRecommendationChat';
+import { trackTrailerPlay } from '../services/analyticsService';
 import type { TitleRecord } from '../types/catalog';
-import { updatePageMeta } from '../utils/seo';
+import { buildWebsiteJsonLd, getSiteOrigin, updatePageMeta } from '../utils/seo';
 
 export function HomePage() {
   const { preferredLanguage } = useAuth();
@@ -22,13 +23,18 @@ export function HomePage() {
   const [trailerTitle, setTrailerTitle] = useState<TitleRecord | null>(null);
 
   useEffect(() => {
+    const featured = homeQuery.data?.featured;
+    const highlightItems = homeQuery.data?.rails?.[0]?.items;
     updatePageMeta({
       title: 'Cineva – Curated Movie & TV Discovery',
       description:
         'Discover trending movies, TV series, regional cinema, official trailers, and manage your personal watchlist with Cineva.',
       canonicalPath: '/',
+      ogType: 'website',
+      ogImage: featured?.backdropPath || featured?.posterPath || '/favicon.svg',
+      jsonLd: buildWebsiteJsonLd(getSiteOrigin(), highlightItems),
     });
-  }, []);
+  }, [homeQuery.data]);
 
   const categories = categoriesQuery.data?.categories || [];
 
@@ -89,7 +95,10 @@ export function HomePage() {
       ) : homeQuery.data?.featured ? (
         <HeroBanner
           title={homeQuery.data.featured}
-          onWatchTrailer={(t) => setTrailerTitle(t)}
+          onWatchTrailer={(t) => {
+            setTrailerTitle(t);
+            trackTrailerPlay({ titleId: t.id, type: t.type, source: 'hero' });
+          }}
         />
       ) : null}
 

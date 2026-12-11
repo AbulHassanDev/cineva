@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Info, Star, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ArtworkImage } from '../components/common/ArtworkImage';
 import { Button } from '../components/common/Button';
@@ -20,6 +20,7 @@ export function MyListPage() {
       title: 'My List – Cineva',
       description: 'View and manage movies and TV series saved to your personal Cineva watchlist.',
       canonicalPath: '/my-list',
+      robots: 'noindex, nofollow',
     });
   }, []);
 
@@ -83,32 +84,78 @@ export function MyListPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5 overflow-visible">
           {items.map((item) => {
             const detailPath = getDetailPath(item.titleId, item.type);
+            const year = formatYear(item.releaseDate);
+            const typeLabel = item.type === 'tv' ? 'Series' : 'Movie';
             return (
-              <article key={item.id} className="group flex flex-col">
-                <div className="relative aspect-[2/3] rounded-[12px] overflow-hidden bg-[#191C24] border border-[#292D37]">
-                  <Link to={detailPath} className="block w-full h-full">
-                    <ArtworkImage
-                      src={item.posterPath}
-                      fallbackId={item.titleId}
-                      kind="poster"
-                      alt={`${item.title} poster`}
-                      titleText={item.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => removeFromWatchlist(item.titleId)}
-                    aria-label={`Remove ${item.title} from My List`}
-                    className="absolute top-2 right-2 w-10 h-10 rounded-[10px] bg-[#08090D]/85 border border-[#292D37] text-[#A4A8B5] hover:text-red-400 hover:border-red-400/50 flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  </button>
+              <article
+                key={item.id}
+                className="cineva-zoom-card group relative flex flex-col"
+              >
+                <div className="cineva-zoom-shell relative aspect-[2/3] w-full">
+                  <div
+                    aria-hidden="true"
+                    className="cineva-zoom-layer absolute inset-0 rounded-[12px] border border-[#FF5A36]/65 shadow-[0_24px_50px_-12px_rgba(0,0,0,0.94)]"
+                  />
+
+                  <div className="relative w-full h-full rounded-[12px] overflow-hidden bg-[#191C24] border border-[#292D37]">
+                    <Link
+                      to={detailPath}
+                      aria-label={`View details for ${item.title}`}
+                      className="block w-full h-full focus-visible:outline-2 focus-visible:outline-[#FF5A36]"
+                    >
+                      <ArtworkImage
+                        src={item.posterPath}
+                        fallbackId={item.titleId}
+                        kind="poster"
+                        alt={`${item.title} poster`}
+                        titleText={item.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => removeFromWatchlist(item.titleId)}
+                      aria-label={`Remove ${item.title} from My List`}
+                      className="cineva-zoom-layer absolute top-2 right-2 z-20 w-10 h-10 rounded-[10px] bg-[#08090D]/85 border border-[#292D37] text-[#A4A8B5] hover:text-red-400 hover:border-red-400/50 flex items-center justify-center transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+
+                    <div className="cineva-zoom-layer cineva-zoom-scrim hidden md:flex flex-col justify-end absolute inset-x-0 bottom-0 z-10 p-3 pt-16 bg-gradient-to-t from-[#08090D] via-[#08090D]/92 to-transparent">
+                      <p className="text-[13px] font-semibold text-white leading-snug line-clamp-2 drop-shadow-sm">
+                        {item.title}
+                      </p>
+                      <div className="mt-1 flex items-center flex-wrap gap-x-1.5 gap-y-0.5 text-[11px] text-[#A4A8B5] tabular-nums">
+                        <span>{year}</span>
+                        <span>·</span>
+                        <span>{typeLabel}</span>
+                        {typeof item.rating === 'number' && item.rating > 0 && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-0.5 text-white font-medium">
+                              <Star className="w-2.5 h-2.5 text-[#FF5A36] fill-[#FF5A36]" aria-hidden="true" />
+                              {item.rating.toFixed(1)}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <div className="cineva-zoom-actions mt-2.5 flex items-center">
+                        <Link
+                          to={detailPath}
+                          tabIndex={-1}
+                          className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-[8px] bg-[#191C24]/95 hover:bg-[#232734] border border-[#292D37] text-white text-[11px] font-medium transition-colors"
+                        >
+                          <Info className="w-3 h-3 text-[#A4A8B5] shrink-0" aria-hidden="true" />
+                          <span>Details</span>
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div className="mt-2.5 px-0.5">
+                <div className="cineva-zoom-caption mt-2.5 px-0.5">
                   <Link
                     to={detailPath}
                     className="block text-sm font-semibold text-white hover:text-[#FF5A36] truncate"
@@ -116,7 +163,7 @@ export function MyListPage() {
                     {item.title}
                   </Link>
                   <p className="mt-1 text-xs text-[#A4A8B5] truncate tabular-nums">
-                    {formatYear(item.releaseDate)} · {item.type === 'tv' ? 'Series' : 'Movie'} ·{' '}
+                    {year} · {typeLabel} ·{' '}
                     {formatLanguageLabel(item.originalLanguage || 'en')}
                   </p>
                 </div>

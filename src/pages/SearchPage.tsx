@@ -10,7 +10,8 @@ import { MovieGrid } from '../components/movies/MovieGrid';
 import { useSearchCatalog } from '../hooks/useCatalog';
 import { useDebounce } from '../hooks/useDebounce';
 import { useRecommendationChat } from '../hooks/useRecommendationChat';
-import { updatePageMeta } from '../utils/seo';
+import { trackSearch } from '../services/analyticsService';
+import { buildWebsiteJsonLd, getSiteOrigin, updatePageMeta } from '../utils/seo';
 
 export function SearchPage() {
   const { openChat } = useRecommendationChat();
@@ -27,14 +28,6 @@ export function SearchPage() {
     setQueryText(searchParams.get('q') || '');
   }, [searchParams]);
 
-  useEffect(() => {
-    updatePageMeta({
-      title: queryText ? `Search: ${queryText} – Cineva` : 'Search Catalog – Cineva',
-      description: 'Search movies and TV series by title, actor, genre, language, or release year on Cineva.',
-      canonicalPath: '/search',
-    });
-  }, [queryText]);
-
   const debouncedQ = useDebounce(queryText, 300);
 
   const searchQuery = useSearchCatalog({
@@ -46,6 +39,36 @@ export function SearchPage() {
     page,
     limit: 18,
   });
+
+  useEffect(() => {
+    const hasQueryOrFilters =
+      Boolean(debouncedQ.trim()) ||
+      type !== 'all' ||
+      genre !== 'all' ||
+      language !== 'all' ||
+      year !== 'all';
+    const items = searchQuery.data?.items || [];
+    updatePageMeta({
+      title: queryText ? `Search: ${queryText} – Cineva` : 'Search Catalog – Cineva',
+      description: 'Search movies and TV series by title, actor, genre, language, or release year on Cineva.',
+      canonicalPath: '/search',
+      robots: hasQueryOrFilters ? 'noindex, follow' : 'index, follow',
+      ogImage: items[0]?.backdropPath || items[0]?.posterPath || '/favicon.svg',
+      jsonLd: buildWebsiteJsonLd(getSiteOrigin(), items),
+    });
+  }, [queryText, debouncedQ, type, genre, language, year, searchQuery.data?.items]);
+
+  useEffect(() => {
+    const trimmed = debouncedQ.trim();
+    const hasFilters = type !== 'all' || genre !== 'all' || language !== 'all' || year !== 'all';
+    if (!searchQuery.isFetched || (!trimmed && !hasFilters)) return;
+    trackSearch({
+      queryLength: trimmed.length,
+      resultsCount: searchQuery.data?.total ?? 0,
+      type,
+      hasFilters,
+    });
+  }, [debouncedQ, type, genre, language, year, searchQuery.isFetched, searchQuery.data?.total]);
 
   const handleCommit = (nextQ: string) => {
     setQueryText(nextQ);

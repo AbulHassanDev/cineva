@@ -67,7 +67,7 @@ export function MovieCarousel({ title, slug, description, items }: MovieCarousel
 
       <div
         ref={trackRef}
-        className="flex gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth pb-1"
+        className="flex gap-3.5 sm:gap-4 overflow-x-auto no-scrollbar scroll-smooth pb-1 md:py-6 md:-my-6 md:px-4 md:-mx-4"
       >
         {items.map((item) => (
           <MovieCard key={item.id} title={item} compact />

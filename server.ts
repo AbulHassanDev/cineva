@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { apiRouter } from './server/routes/api.ts';
+import { seoRouter } from './server/routes/seo.ts';
 
 async function startServer() {
   const app = express();
@@ -13,48 +14,22 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '512kb' }));
 
+  // Security headers
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    next();
+  });
+
   // Health probe
   app.get('/api/health', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ status: 'ok', service: 'cineva' });
   });
 
   // Dynamic robots.txt and sitemap.xml
-  app.get('/robots.txt', (_req, res) => {
-    const base = process.env.APP_URL || '';
-    res.type('text/plain').send(
-      `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n${base ? `Sitemap: ${base.replace(/\/$/, '')}/sitemap.xml\n` : 'Sitemap: /sitemap.xml\n'}`
-    );
-  });
-
-  app.get('/sitemap.xml', (req, res) => {
-    const origin = (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-    const routes = [
-      '/',
-      '/movies',
-      '/tv-shows',
-      '/search',
-      '/category/trending',
-      '/category/popular-movies',
-      '/category/popular-tv',
-      '/category/upcoming',
-      '/category/hollywood',
-      '/category/bollywood',
-      '/category/south-indian',
-      '/category/punjabi',
-      '/category/k-drama',
-      '/category/c-drama',
-      '/category/indian-drama',
-      '/about',
-      '/privacy',
-      '/terms',
-    ];
-    const urls = routes
-      .map((r) => `  <url><loc>${origin}${r}</loc><changefreq>daily</changefreq></url>`)
-      .join('\n');
-    res.type('application/xml').send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>`
-    );
-  });
+  app.use(seoRouter);
 
   // Mount API routes
   app.use('/api', apiRouter);
@@ -67,6 +42,13 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    app.use(
+      '/assets',
+      express.static(path.join(distDir, 'assets'), {
+        maxAge: '1y',
+        immutable: true,
+      })
+    );
     app.use(express.static(distDir, { index: false }));
     app.get('*', (_req, res) => {
       const indexFile = path.join(distDir, 'index.html');

@@ -6,7 +6,7 @@ import { ErrorState } from '../components/common/ErrorState';
 import { CardGridSkeleton } from '../components/common/LoadingSkeleton';
 import { MovieGrid } from '../components/movies/MovieGrid';
 import { useCategories, useCategoryTitles } from '../hooks/useCatalog';
-import { updatePageMeta } from '../utils/seo';
+import { buildCollectionJsonLd, updatePageMeta } from '../utils/seo';
 
 export function CategoryPage() {
   const { slug = 'trending' } = useParams<{ slug: string }>();
@@ -22,14 +22,23 @@ export function CategoryPage() {
   const categoryName = categoryQuery.data?.category?.name || slug.replace(/-/g, ' ');
 
   useEffect(() => {
+    const description =
+      categoryQuery.data?.category?.description ||
+      `Browse curated movies and TV series in ${categoryName} on Cineva.`;
+    const items = categoryQuery.data?.items || [];
     updatePageMeta({
       title: `${categoryName} – Cineva`,
-      description:
-        categoryQuery.data?.category?.description ||
-        `Browse curated movies and TV series in ${categoryName} on Cineva.`,
-      canonicalPath: `/category/${slug}`,
+      description,
+      canonicalPath: `/category/${encodeURIComponent(slug)}`,
+      ogImage: items[0]?.backdropPath || items[0]?.posterPath || '/favicon.svg',
+      jsonLd: buildCollectionJsonLd({
+        name: `${categoryName} – Cineva Collection`,
+        description,
+        path: `/category/${encodeURIComponent(slug)}`,
+        items,
+      }),
     });
-  }, [categoryName, categoryQuery.data?.category?.description, slug]);
+  }, [categoryName, categoryQuery.data?.category?.description, categoryQuery.data?.items, slug]);
 
   const categories = categoriesQuery.data?.categories || [];
 

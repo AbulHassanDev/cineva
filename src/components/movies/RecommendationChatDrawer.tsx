@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, Film, RotateCcw, Send, Star, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useRecommendationChat } from '../../hooks/useRecommendationChat';
+import { trackConciergeEvent } from '../../services/analyticsService';
 import { formatLanguageLabel, getDetailPath } from '../../utils/media';
 import { ArtworkImage } from '../common/ArtworkImage';
 import { Button } from '../common/Button';
@@ -121,7 +122,10 @@ export function RecommendationChatDrawer() {
                       >
                         <Link
                           to={targetHref}
-                          onClick={closeChat}
+                          onClick={() => {
+                            trackConciergeEvent({ action: 'recommendation_click' });
+                            closeChat();
+                          }}
                           className="w-16 aspect-[2/3] rounded-[8px] overflow-hidden bg-[#111319] border border-[#292D37] shrink-0"
                         >
                           {matched ? (
@@ -144,7 +148,10 @@ export function RecommendationChatDrawer() {
                           <div className="flex items-start justify-between gap-2">
                             <Link
                               to={targetHref}
-                              onClick={closeChat}
+                              onClick={() => {
+                                trackConciergeEvent({ action: 'recommendation_click' });
+                                closeChat();
+                              }}
                               className="text-sm font-semibold text-white hover:text-[#FF5A36] transition-colors inline-flex items-center gap-1 min-w-0"
                             >
                               <span className="truncate">{rec.title}</span>

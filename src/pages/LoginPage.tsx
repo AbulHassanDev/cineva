@@ -14,6 +14,7 @@ export function LoginPage() {
       title: 'Sign In – Cineva',
       description: 'Sign in with Google to save titles to your Cineva watchlist and manage preferences.',
       canonicalPath: '/login',
+      robots: 'noindex, nofollow',
     });
   }, []);
 

@@ -51,6 +51,7 @@ export function ProfilePage() {
       title: 'Profile & Preferences – Cineva',
       description: 'Manage your Cineva profile, language preferences, and account data.',
       canonicalPath: '/profile',
+      robots: 'noindex, nofollow',
     });
   }, []);
 

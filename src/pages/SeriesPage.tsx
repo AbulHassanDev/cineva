@@ -5,7 +5,7 @@ import { ErrorState } from '../components/common/ErrorState';
 import { CardGridSkeleton } from '../components/common/LoadingSkeleton';
 import { MovieGrid } from '../components/movies/MovieGrid';
 import { useFilteredTitles } from '../hooks/useCatalog';
-import { updatePageMeta } from '../utils/seo';
+import { buildCollectionJsonLd, updatePageMeta } from '../utils/seo';
 
 const GENRES = ['all', 'Drama', 'Mystery', 'Thriller', 'Romance', 'History', 'Crime', 'Action'];
 const LANGUAGES = [
@@ -23,14 +23,6 @@ export function SeriesPage() {
   const [sort, setSort] = useState<'release' | 'rating' | 'title'>('rating');
   const [page, setPage] = useState(1);
 
-  useEffect(() => {
-    updatePageMeta({
-      title: 'TV Series – Cineva',
-      description: 'Explore K-Dramas, C-Dramas, Indian dramas, and acclaimed television series with season guides.',
-      canonicalPath: '/tv-shows',
-    });
-  }, []);
-
   const query = useFilteredTitles({
     type: 'tv',
     genre,
@@ -40,6 +32,24 @@ export function SeriesPage() {
     page,
     limit: 18,
   });
+
+  useEffect(() => {
+    const items = query.data?.items || [];
+    const description =
+      'Explore K-Dramas, C-Dramas, Indian dramas, and acclaimed television series with season guides.';
+    updatePageMeta({
+      title: 'TV Series – Cineva',
+      description,
+      canonicalPath: '/tv-shows',
+      ogImage: items[0]?.backdropPath || items[0]?.posterPath || '/favicon.svg',
+      jsonLd: buildCollectionJsonLd({
+        name: 'TV Series – Cineva',
+        description,
+        path: '/tv-shows',
+        items,
+      }),
+    });
+  }, [query.data?.items]);
 
   return (
     <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">

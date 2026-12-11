@@ -52,6 +52,7 @@ export function ArtworkImage({
       src={safeSrc}
       alt={alt}
       loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : 'auto'}
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}

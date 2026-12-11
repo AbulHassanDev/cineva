@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { trackWatchlistAction } from '../services/analyticsService';
 import { watchlistService } from '../services/watchlistService';
 import type { TitleRecord } from '../types/catalog';
 import { useAuth } from './useAuth';
@@ -17,14 +18,21 @@ export function useWatchlist() {
 
   const addMutation = useMutation({
     mutationFn: (title: TitleRecord) => watchlistService.add(title),
-    onSuccess: () => {
+    onSuccess: (_data, title) => {
+      trackWatchlistAction({ action: 'add', titleId: title.id, type: title.type });
       void queryClient.invalidateQueries({ queryKey: ['watchlist', uid] });
     },
   });
 
   const removeMutation = useMutation({
     mutationFn: (titleId: string) => watchlistService.remove(titleId),
-    onSuccess: () => {
+    onSuccess: (_data, titleId) => {
+      const existing = (listQuery.data || []).find((item) => item.titleId === titleId);
+      trackWatchlistAction({
+        action: 'remove',
+        titleId,
+        type: existing?.type || 'movie',
+      });
       void queryClient.invalidateQueries({ queryKey: ['watchlist', uid] });
     },
   });

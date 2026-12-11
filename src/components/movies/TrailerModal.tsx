@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ExternalLink, Film, X } from 'lucide-react';
 import type { TitleRecord } from '../../types/catalog';
 import { Button } from '../common/Button';
@@ -40,7 +41,7 @@ export function TrailerModal({ title, onClose }: TrailerModalProps) {
 
   const embedUrl = getSafeEmbedUrl(title.trailerUrl);
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -104,6 +105,7 @@ export function TrailerModal({ title, onClose }: TrailerModalProps) {
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
