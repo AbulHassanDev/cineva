@@ -9,17 +9,32 @@ interface TrailerModalProps {
   onClose: () => void;
 }
 
+function getSafeExternalHttpsUrl(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 function getSafeEmbedUrl(url: string | null): string | null {
   if (!url) return null;
   try {
     const parsed = new URL(url);
     if (
       parsed.protocol === 'https:' &&
+      !parsed.username &&
+      !parsed.password &&
       (parsed.hostname === 'www.youtube.com' ||
         parsed.hostname === 'youtube.com' ||
         parsed.hostname === 'www.youtube-nocookie.com')
     ) {
-      return url;
+      return parsed.toString();
     }
     return null;
   } catch {
@@ -40,6 +55,7 @@ export function TrailerModal({ title, onClose }: TrailerModalProps) {
   if (!title) return null;
 
   const embedUrl = getSafeEmbedUrl(title.trailerUrl);
+  const safeExternalUrl = getSafeExternalHttpsUrl(title.trailerUrl);
 
   return createPortal(
     <div
@@ -75,6 +91,7 @@ export function TrailerModal({ title, onClose }: TrailerModalProps) {
               src={embedUrl}
               title={`${title.title} official trailer`}
               className="w-full h-full border-0"
+              referrerPolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
             />
@@ -89,9 +106,9 @@ export function TrailerModal({ title, onClose }: TrailerModalProps) {
               An official trailer stream is not currently attached to this title. Full synopsis and
               release metadata remain available on the title page.
             </p>
-            {title.trailerUrl && title.trailerUrl.startsWith('https://') && (
+            {safeExternalUrl && (
               <a
-                href={title.trailerUrl}
+                href={safeExternalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex"

@@ -37,12 +37,14 @@ export function getDetailPath(id: string, type: TitleType): string {
   return type === 'tv' ? `/series/${encodeURIComponent(id)}` : `/title/${encodeURIComponent(id)}`;
 }
 
+const SAFE_LOCAL_ARTWORK_REGEX = /^\/api\/artwork\/(poster|backdrop)\/[a-zA-Z0-9_-]{1,128}$/;
+
 export function isSafeMediaUrl(url?: string | null): boolean {
   if (!url) return false;
-  if (url.startsWith('/api/artwork/')) return true;
+  if (SAFE_LOCAL_ARTWORK_REGEX.test(url)) return true;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === 'https:';
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
   } catch {
     return false;
   }

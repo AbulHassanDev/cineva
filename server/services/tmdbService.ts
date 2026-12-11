@@ -16,6 +16,7 @@ interface CacheEntry<T> {
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const CACHE_TTL_MS = 1000 * 60 * 10;
+const MAX_CACHE_ENTRIES = 500;
 const cache = new Map<string, CacheEntry<unknown>>();
 let adminCatalogOverrides = new Map<string, TitleRecord>();
 
@@ -92,6 +93,10 @@ async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): 
       return null;
     }
     const data = (await response.json()) as T;
+    if (cache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey) cache.delete(oldestKey);
+    }
     cache.set(cacheKey, { value: data, expiresAt: Date.now() + CACHE_TTL_MS });
     return data;
   } catch {
@@ -101,7 +106,8 @@ async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): 
 
 async function getImageConfig(): Promise<{ baseUrl: string; posterSize: string; backdropSize: string }> {
   const config = await tmdbFetch<TmdbConfiguration>('/configuration');
-  const baseUrl = config?.images?.secure_base_url || 'https://image.tmdb.org/t/p/';
+  const rawBaseUrl = config?.images?.secure_base_url || '';
+  const baseUrl = rawBaseUrl.startsWith('https://') ? rawBaseUrl : 'https://image.tmdb.org/t/p/';
   const posterSizes = config?.images?.poster_sizes || ['w500'];
   const backdropSizes = config?.images?.backdrop_sizes || ['w1280'];
   const posterSize = posterSizes.includes('w500') ? 'w500' : posterSizes[posterSizes.length - 1] || 'original';

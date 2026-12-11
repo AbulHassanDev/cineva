@@ -14,9 +14,8 @@ import {
 } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import type { UserProfileRecord } from '../types/catalog';
+import { isSafeMediaUrl } from '../utils/media';
 import { db, handleFirestoreError, OperationType } from './firebase';
-
-const BOOTSTRAP_ADMIN_EMAIL = 'malikabulhassan99@gmail.com';
 
 export const profileService = {
   async ensureProfile(user: User): Promise<UserProfileRecord> {
@@ -36,17 +35,16 @@ export const profileService = {
       return existing;
     }
 
-    const isBootstrapAdmin =
-      user.email?.toLowerCase() === BOOTSTRAP_ADMIN_EMAIL && user.emailVerified;
+    const safePhoto = user.photoURL && isSafeMediaUrl(user.photoURL) ? user.photoURL.slice(0, 500) : '';
 
     const profile: UserProfileRecord = {
       uid: user.uid,
       displayName: (user.displayName || 'Cineva Viewer').slice(0, 100),
       email: (user.email || 'viewer@cineva.local').slice(0, 200),
-      photoURL: (user.photoURL || '').slice(0, 500),
+      photoURL: safePhoto,
       preferredLanguage: 'en',
       preferredRegion: 'US',
-      role: isBootstrapAdmin ? 'admin' : 'viewer',
+      role: 'viewer',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };

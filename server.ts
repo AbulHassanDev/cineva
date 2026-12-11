@@ -5,22 +5,19 @@ import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import { apiRouter } from './server/routes/api.ts';
 import { seoRouter } from './server/routes/seo.ts';
+import { applySecurityHeaders } from './server/utils/security.ts';
 
 async function startServer() {
   const app = express();
   const PORT = Number(process.env.PORT || 3000);
   const isProd = process.env.NODE_ENV === 'production';
 
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '128kb' }));
 
-  // Security headers
-  app.use((_req, res, next) => {
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-    next();
-  });
+  // Security headers & Content-Security-Policy (preserve preview iframe embedding in server.ts)
+  app.use(applySecurityHeaders({ isDev: !isProd, allowIframePreview: true }));
 
   // Health probe
   app.get('/api/health', (_req, res) => {

@@ -1,5 +1,6 @@
 import { SEED_CONTENT_SOURCES } from '../data/seedCatalog.ts';
 import type { ContentSourceRecord, PlaybackEntitlementResponse } from '../types.ts';
+import { isSafeExternalHttpsUrl } from '../utils/security.ts';
 import { getTitleById } from './tmdbService.ts';
 
 const sourceRegistry = new Map<string, ContentSourceRecord>(
@@ -32,6 +33,7 @@ export async function verifyPlaybackEntitlement(
     };
   }
 
+  const safeTrailerUrl = isSafeExternalHttpsUrl(title.trailerUrl) ? title.trailerUrl : null;
   const source = sourceRegistry.get(titleId);
   if (!source) {
     return {
@@ -42,7 +44,7 @@ export async function verifyPlaybackEntitlement(
       streamUrl: null,
       provider: null,
       territoryChecked: territory,
-      trailerUrl: title.trailerUrl,
+      trailerUrl: safeTrailerUrl,
     };
   }
 
@@ -55,7 +57,7 @@ export async function verifyPlaybackEntitlement(
       streamUrl: null,
       provider: source.provider,
       territoryChecked: territory,
-      trailerUrl: title.trailerUrl,
+      trailerUrl: safeTrailerUrl,
     };
   }
 
@@ -70,7 +72,7 @@ export async function verifyPlaybackEntitlement(
         streamUrl: null,
         provider: source.provider,
         territoryChecked: territory,
-        trailerUrl: title.trailerUrl,
+        trailerUrl: safeTrailerUrl,
       };
     }
   }
@@ -89,13 +91,12 @@ export async function verifyPlaybackEntitlement(
       streamUrl: null,
       provider: source.provider,
       territoryChecked: normalizedTerritory,
-      trailerUrl: title.trailerUrl,
+      trailerUrl: safeTrailerUrl,
     };
   }
 
-  // Only allow verified https:// URLs as authorized stream URLs
-  const isValidHttpsStream = source.sourceReference.startsWith('https://');
-  if (!isValidHttpsStream) {
+  // Only allow verified public HTTPS URLs as authorized stream URLs
+  if (!isSafeExternalHttpsUrl(source.sourceReference)) {
     return {
       titleId,
       authorized: false,
@@ -104,7 +105,7 @@ export async function verifyPlaybackEntitlement(
       streamUrl: null,
       provider: source.provider,
       territoryChecked: normalizedTerritory,
-      trailerUrl: title.trailerUrl,
+      trailerUrl: safeTrailerUrl,
     };
   }
 
@@ -113,9 +114,9 @@ export async function verifyPlaybackEntitlement(
     authorized: true,
     reason: 'Authorized licensed playback verified.',
     sourceType: source.sourceType,
-    streamUrl: source.sourceReference,
+    streamUrl: source.sourceReference.trim(),
     provider: source.provider,
     territoryChecked: normalizedTerritory,
-    trailerUrl: title.trailerUrl,
+    trailerUrl: safeTrailerUrl,
   };
 }

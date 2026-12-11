@@ -10,6 +10,15 @@ interface AuthorizedPlayerProps {
   onOpenTrailer: () => void;
 }
 
+function isSafeStreamUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+
 export function AuthorizedPlayer({
   title,
   entitlement,
@@ -21,6 +30,11 @@ export function AuthorizedPlayer({
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !entitlement.authorized || !entitlement.streamUrl) return;
+
+    if (!isSafeStreamUrl(entitlement.streamUrl)) {
+      setPlayerError('Stream URL rejected by client transport policy.');
+      return undefined;
+    }
 
     setPlayerError(null);
 

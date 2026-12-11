@@ -106,27 +106,55 @@ export async function requireAdmin(req: RequestWithAuth, res: Response, next: Ne
   });
 }
 
-// Simple fixed-window in-memory rate limiter for search, auth-sensitive, and admin routes
+// Fixed-window in-memory rate limiter with bounded bucket growth
+const MAX_RATE_ENTRIES = 5000;
 const rateBucket = new Map<string, { count: number; resetAt: number }>();
+
+function pruneRateBuckets(now: number): void {
+  if (rateBucket.size < MAX_RATE_ENTRIES) return;
+  for (const [k, v] of rateBucket.entries()) {
+    if (v.resetAt <= now) {
+      rateBucket.delete(k);
+    }
+  }
+  while (rateBucket.size >= MAX_RATE_ENTRIES) {
+    const oldestKey = rateBucket.keys().next().value;
+    if (!oldestKey) break;
+    rateBucket.delete(oldestKey);
+  }
+}
 
 export function rateLimit(maxRequests: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    const key = `${req.ip || 'unknown'}:${req.baseUrl}${req.path}`;
+    const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+    const key = `${clientIp}:${req.baseUrl}${req.path}`;
     const now = Date.now();
     const entry = rateBucket.get(key);
+
     if (!entry || entry.resetAt <= now) {
+      pruneRateBuckets(now);
       rateBucket.set(key, { count: 1, resetAt: now + windowMs });
+      res.setHeader('X-RateLimit-Limit', String(maxRequests));
+      res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequests - 1)));
       next();
       return;
     }
+
     if (entry.count >= maxRequests) {
+      const retryAfterSec = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+      res.setHeader('X-RateLimit-Limit', String(maxRequests));
+      res.setHeader('X-RateLimit-Remaining', '0');
+      res.setHeader('Retry-After', String(retryAfterSec));
       res.status(429).json({
         error: 'Too many requests. Please wait a moment and try again.',
         code: 'RATE_LIMITED',
       });
       return;
     }
+
     entry.count += 1;
+    res.setHeader('X-RateLimit-Limit', String(maxRequests));
+    res.setHeader('X-RateLimit-Remaining', String(Math.max(0, maxRequests - entry.count)));
     next();
   };
 }

@@ -18,9 +18,17 @@ import {
   GeminiServiceError,
   generateConversationalRecommendations,
 } from '../services/recommendationService.ts';
+import {
+  isSafeExternalHttpsUrl,
+  isSafeMediaReference,
+  requireSameOrigin,
+  stripControlChars,
+} from '../utils/security.ts';
 import type { TitleRecord } from '../types.ts';
 
 export const apiRouter = Router();
+
+apiRouter.use(requireSameOrigin);
 
 const MAX_PAGE_SIZE = 30;
 
@@ -31,37 +39,51 @@ const paginationSchema = z.object({
 
 const titlesQuerySchema = paginationSchema.extend({
   type: z.enum(['movie', 'tv']).optional(),
-  genre: z.string().max(64).optional(),
-  language: z.string().max(16).optional(),
+  genre: z.string().max(64).transform(stripControlChars).optional(),
+  language: z.string().max(16).regex(/^(all|[a-zA-Z-]{2,12})$/).optional(),
   year: z.string().regex(/^(all|\d{4})$/).optional(),
   sort: z.enum(['rating', 'release', 'title']).default('release'),
 });
 
 const searchQuerySchema = paginationSchema.extend({
-  q: z.string().max(120).default(''),
+  q: z.string().max(120).transform(stripControlChars).default(''),
   type: z.enum(['movie', 'tv']).optional(),
-  genre: z.string().max(64).optional(),
-  language: z.string().max(16).optional(),
+  genre: z.string().max(64).transform(stripControlChars).optional(),
+  language: z.string().max(16).regex(/^(all|[a-zA-Z-]{2,12})$/).optional(),
   year: z.string().regex(/^(all|\d{4})$/).optional(),
 });
 
 const safeIdSchema = z.string().min(1).max(128).regex(/^[a-zA-Z0-9_-]+$/);
 
+const safeMediaRefSchema = z
+  .string()
+  .max(500)
+  .refine((val) => val === '' || isSafeMediaReference(val), {
+    message: 'Media path must be a valid HTTPS URL or local artwork reference.',
+  });
+
+const safeTrailerUrlSchema = z
+  .string()
+  .max(500)
+  .refine((val) => val === '' || isSafeExternalHttpsUrl(val), {
+    message: 'Trailer URL must be a valid public HTTPS URL.',
+  });
+
 const adminTitleBodySchema = z.object({
   id: safeIdSchema.optional(),
   tmdbId: z.number().int().positive().nullable().optional(),
   type: z.enum(['movie', 'tv']),
-  title: z.string().min(1).max(200),
-  overview: z.string().min(1).max(2000),
-  posterPath: z.string().max(500).optional(),
-  backdropPath: z.string().max(500).optional(),
-  releaseDate: z.string().max(32).default('2026-01-01'),
+  title: z.string().transform(stripControlChars).pipe(z.string().min(1).max(200)),
+  overview: z.string().transform(stripControlChars).pipe(z.string().min(1).max(2000)),
+  posterPath: safeMediaRefSchema.optional(),
+  backdropPath: safeMediaRefSchema.optional(),
+  releaseDate: z.string().max(32).regex(/^(\d{4}(-\d{2}-\d{2})?|TBA)?$/).default('2026-01-01'),
   rating: z.number().min(0).max(10).nullable().optional(),
   runtime: z.number().int().min(1).max(1500).nullable().optional(),
-  genres: z.array(z.string().max(64)).max(10).default(['Drama']),
-  originalLanguage: z.string().min(2).max(16).default('en'),
-  categoryIds: z.array(z.string().max(64)).max(10).default(['trending']),
-  trailerUrl: z.string().max(500).nullable().optional(),
+  genres: z.array(z.string().transform(stripControlChars).pipe(z.string().min(1).max(64))).max(10).default(['Drama']),
+  originalLanguage: z.string().min(2).max(16).regex(/^[a-zA-Z-]{2,16}$/).default('en'),
+  categoryIds: z.array(z.string().min(1).max(64).regex(/^[a-z0-9-]+$/)).max(10).default(['trending']),
+  trailerUrl: safeTrailerUrlSchema.nullable().optional(),
   isFeatured: z.boolean().default(false),
   isPublished: z.boolean().default(true),
   playbackStatus: z.enum(['unavailable', 'trailer_only', 'licensed']).default('trailer_only'),
@@ -98,7 +120,7 @@ function hashString(str: string): number {
 }
 
 // Local high-craft SVG poster & backdrop renderer for clearly labeled demo seed data
-apiRouter.get('/artwork/:kind/:id', async (req, res) => {
+apiRouter.get('/artwork/:kind/:id', rateLimit(180, 60_000), async (req, res) => {
   const kind = req.params.kind;
   const idParsed = safeIdSchema.safeParse(req.params.id);
   if ((kind !== 'poster' && kind !== 'backdrop') || !idParsed.success) {
@@ -170,7 +192,7 @@ apiRouter.get('/artwork/:kind/:id', async (req, res) => {
 });
 
 // GET /api/home
-apiRouter.get('/home', async (_req, res) => {
+apiRouter.get('/home', rateLimit(90, 60_000), async (_req, res) => {
   try {
     const data = await getHomeSections();
     res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
@@ -181,10 +203,10 @@ apiRouter.get('/home', async (_req, res) => {
 });
 
 // GET /api/titles
-apiRouter.get('/titles', async (req, res) => {
+apiRouter.get('/titles', rateLimit(120, 60_000), async (req, res) => {
   const parsed = titlesQuerySchema.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid query parameters', code: 'INVALID_QUERY', details: parsed.error.flatten() });
+    res.status(400).json({ error: 'Invalid query parameters', code: 'INVALID_QUERY' });
     return;
   }
   try {
@@ -200,7 +222,7 @@ apiRouter.get('/titles', async (req, res) => {
 apiRouter.get('/search', rateLimit(60, 60_000), async (req, res) => {
   const parsed = searchQuerySchema.safeParse(req.query);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid search query', code: 'INVALID_SEARCH', details: parsed.error.flatten() });
+    res.status(400).json({ error: 'Invalid search query', code: 'INVALID_SEARCH' });
     return;
   }
   try {
@@ -213,7 +235,7 @@ apiRouter.get('/search', rateLimit(60, 60_000), async (req, res) => {
 });
 
 // GET /api/categories
-apiRouter.get('/categories', (_req, res) => {
+apiRouter.get('/categories', rateLimit(120, 60_000), (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=900, stale-while-revalidate=1800');
   res.json({
     categories: getCategoriesList(),
@@ -222,7 +244,7 @@ apiRouter.get('/categories', (_req, res) => {
 });
 
 // GET /api/categories/:slug
-apiRouter.get('/categories/:slug', async (req, res) => {
+apiRouter.get('/categories/:slug', rateLimit(120, 60_000), async (req, res) => {
   const slugParsed = z.string().min(1).max(64).regex(/^[a-z0-9-]+$/).safeParse(req.params.slug);
   const pageParsed = paginationSchema.safeParse(req.query);
   if (!slugParsed.success || !pageParsed.success) {
@@ -243,7 +265,7 @@ apiRouter.get('/categories/:slug', async (req, res) => {
 });
 
 // GET /api/titles/:id
-apiRouter.get('/titles/:id', async (req, res) => {
+apiRouter.get('/titles/:id', rateLimit(120, 60_000), async (req, res) => {
   const idParsed = safeIdSchema.safeParse(req.params.id);
   if (!idParsed.success) {
     res.status(400).json({ error: 'Invalid title ID', code: 'INVALID_ID' });
@@ -263,7 +285,7 @@ apiRouter.get('/titles/:id', async (req, res) => {
 });
 
 // GET /api/titles/:id/similar
-apiRouter.get('/titles/:id/similar', async (req, res) => {
+apiRouter.get('/titles/:id/similar', rateLimit(120, 60_000), async (req, res) => {
   const idParsed = safeIdSchema.safeParse(req.params.id);
   if (!idParsed.success) {
     res.status(400).json({ error: 'Invalid title ID', code: 'INVALID_ID' });
@@ -279,10 +301,16 @@ apiRouter.get('/titles/:id/similar', async (req, res) => {
 });
 
 // GET /api/titles/:id/sources — Server-side playback entitlement verification
-apiRouter.get('/titles/:id/sources', async (req, res) => {
+apiRouter.get('/titles/:id/sources', rateLimit(60, 60_000), async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const idParsed = safeIdSchema.safeParse(req.params.id);
-  const territoryParsed = z.string().min(2).max(16).regex(/^[A-Za-z]+$/).default('US').safeParse(req.query.territory);
+  const territoryParsed = z
+    .string()
+    .min(2)
+    .max(8)
+    .regex(/^[A-Za-z]{2,8}$/)
+    .default('US')
+    .safeParse(req.query.territory);
   if (!idParsed.success || !territoryParsed.success) {
     res.status(400).json({ error: 'Invalid entitlement request', code: 'INVALID_REQUEST' });
     return;
@@ -320,7 +348,7 @@ apiRouter.post('/watchlist', rateLimit(30, 60_000), requireAuth, (req: RequestWi
   res.setHeader('Cache-Control', 'no-store');
   const schema = z.object({
     titleId: safeIdSchema,
-    title: z.string().min(1).max(200),
+    title: z.string().transform(stripControlChars).pipe(z.string().min(1).max(200)),
     type: z.enum(['movie', 'tv']),
   });
   const parsed = schema.safeParse(req.body);
@@ -374,7 +402,7 @@ apiRouter.post('/admin/titles', rateLimit(20, 60_000), requireAdmin, (req, res) 
   res.setHeader('Cache-Control', 'no-store');
   const parsed = adminTitleBodySchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: 'Invalid catalog title payload', code: 'INVALID_BODY', details: parsed.error.flatten() });
+    res.status(400).json({ error: 'Invalid catalog title payload', code: 'INVALID_BODY' });
     return;
   }
 
@@ -394,7 +422,7 @@ apiRouter.post('/admin/titles', rateLimit(20, 60_000), requireAdmin, (req, res) 
     originalLanguage: parsed.data.originalLanguage,
     categoryIds: parsed.data.categoryIds,
     cast: [],
-    trailerUrl: parsed.data.trailerUrl ?? null,
+    trailerUrl: parsed.data.trailerUrl || null,
     isFeatured: parsed.data.isFeatured,
     isPublished: parsed.data.isPublished,
     playbackStatus: parsed.data.playbackStatus,
@@ -435,13 +463,27 @@ apiRouter.post('/admin/sources', rateLimit(20, 60_000), requireAdmin, (req, res)
   res.setHeader('Cache-Control', 'no-store');
   const schema = z.object({
     titleId: safeIdSchema,
-    provider: z.string().min(1).max(100),
+    provider: z.string().transform(stripControlChars).pipe(z.string().min(1).max(100)),
     sourceType: z.enum(['hls', 'dash', 'mp4']),
-    sourceReference: z.string().min(1).max(500),
-    territories: z.array(z.string().min(1).max(16)).min(1).max(20),
+    sourceReference: z
+      .string()
+      .trim()
+      .min(1)
+      .max(500)
+      .refine((val) => isSafeExternalHttpsUrl(val), {
+        message: 'Stream source reference must be a valid public HTTPS URL.',
+      }),
+    territories: z.array(z.string().regex(/^(\*|[A-Za-z]{2,8})$/)).min(1).max(20),
     isLicensed: z.boolean(),
     licenseStatus: z.enum(['active', 'expired', 'revoked', 'pending']),
-    expiresAt: z.string().max(64).nullable().optional(),
+    expiresAt: z
+      .string()
+      .max(64)
+      .refine((val) => val === '' || !Number.isNaN(Date.parse(val)), {
+        message: 'Expiry date must be a valid ISO timestamp.',
+      })
+      .nullable()
+      .optional(),
   });
   const parsed = schema.safeParse(req.body);
   if (!parsed.success) {
@@ -452,7 +494,7 @@ apiRouter.post('/admin/sources', rateLimit(20, 60_000), requireAdmin, (req, res)
   const record = {
     id: `src_${parsed.data.titleId}`,
     ...parsed.data,
-    expiresAt: parsed.data.expiresAt ?? null,
+    expiresAt: parsed.data.expiresAt || null,
   };
   upsertContentSource(record);
   res.status(201).json({ source: record });
@@ -466,12 +508,16 @@ apiRouter.post('/recommendations/chat', rateLimit(25, 60_000), async (req, res) 
       .array(
         z.object({
           role: z.enum(['user', 'model']),
-          text: z.string().trim().min(1).max(600),
+          text: z.string().transform(stripControlChars).pipe(z.string().min(1).max(600)),
         })
       )
       .min(1)
       .max(16),
-    preferredLanguage: z.string().max(16).optional(),
+    preferredLanguage: z
+      .string()
+      .max(16)
+      .regex(/^(all|[a-z]{2,3}(-[A-Z]{2})?)$/i)
+      .optional(),
   });
 
   const parsed = chatSchema.safeParse(req.body);

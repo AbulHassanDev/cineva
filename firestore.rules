@@ -24,6 +24,21 @@ service cloud.firestore {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
+    function isSafeHttpsUrl(val) {
+      return val is string
+        && val.size() <= 500
+        && val.matches('^https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?(/.*)?$');
+    }
+
+    function isSafeMediaRef(val) {
+      return val is string
+        && val.size() <= 500
+        && (
+          val.matches('^/api/artwork/(poster|backdrop)/[a-zA-Z0-9_\\-]+$') ||
+          isSafeHttpsUrl(val)
+        );
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -46,7 +61,7 @@ service cloud.firestore {
         && isValidId(data.uid)
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
         && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
-        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('photoURL' in data) || data.photoURL == '' || isSafeHttpsUrl(data.photoURL))
         && (!('preferredLanguage' in data) || (data.preferredLanguage is string && data.preferredLanguage.size() <= 16))
         && (!('preferredRegion' in data) || (data.preferredRegion is string && data.preferredRegion.size() <= 16))
         && data.role in ['viewer', 'admin']
@@ -79,14 +94,14 @@ service cloud.firestore {
         && data.type in ['movie', 'tv']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
         && data.overview is string && data.overview.size() <= 2000
-        && (!('posterPath' in data) || (data.posterPath is string && data.posterPath.size() <= 500))
-        && (!('backdropPath' in data) || (data.backdropPath is string && data.backdropPath.size() <= 500))
+        && (!('posterPath' in data) || data.posterPath == '' || isSafeMediaRef(data.posterPath))
+        && (!('backdropPath' in data) || data.backdropPath == '' || isSafeMediaRef(data.backdropPath))
         && data.releaseDate is string && data.releaseDate.size() <= 32
         && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 0 && data.rating <= 10))
         && data.genres is list && data.genres.size() <= 10 && (data.genres.size() == 0 || (data.genres[0] is string && data.genres[0].size() <= 64))
         && data.originalLanguage is string && data.originalLanguage.size() <= 16
         && data.categoryIds is list && data.categoryIds.size() <= 10 && (data.categoryIds.size() == 0 || (data.categoryIds[0] is string && data.categoryIds[0].size() <= 64))
-        && (!('trailerUrl' in data) || (data.trailerUrl is string && data.trailerUrl.size() <= 500))
+        && (!('trailerUrl' in data) || data.trailerUrl == null || data.trailerUrl == '' || isSafeHttpsUrl(data.trailerUrl))
         && (!('runtime' in data) || data.runtime == null || (data.runtime is number && data.runtime >= 0 && data.runtime <= 2000))
         && data.isFeatured is bool
         && data.isPublished is bool
@@ -120,7 +135,7 @@ service cloud.firestore {
         && isValidId(data.titleId)
         && data.type in ['movie', 'tv']
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
-        && (!('posterPath' in data) || (data.posterPath is string && data.posterPath.size() <= 500))
+        && (!('posterPath' in data) || data.posterPath == '' || isSafeMediaRef(data.posterPath))
         && (!('releaseDate' in data) || (data.releaseDate is string && data.releaseDate.size() <= 32))
         && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 0 && data.rating <= 10))
         && (!('originalLanguage' in data) || (data.originalLanguage is string && data.originalLanguage.size() <= 16))
@@ -133,8 +148,8 @@ service cloud.firestore {
         && isValidId(data.userId)
         && isValidId(data.titleId)
         && (!('episodeKey' in data) || (data.episodeKey is string && data.episodeKey.size() <= 64))
-        && data.positionSeconds is number && data.positionSeconds >= 0
-        && data.durationSeconds is number && data.durationSeconds >= 0
+        && data.positionSeconds is number && data.positionSeconds >= 0 && data.positionSeconds <= 86400
+        && data.durationSeconds is number && data.durationSeconds >= 0 && data.durationSeconds <= 86400
         && data.updatedAt is timestamp;
     }
 
@@ -144,7 +159,7 @@ service cloud.firestore {
         && isValidId(data.titleId)
         && data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 100
         && data.sourceType in ['hls', 'dash', 'mp4']
-        && data.sourceReference is string && data.sourceReference.size() >= 1 && data.sourceReference.size() <= 500
+        && isSafeHttpsUrl(data.sourceReference) && data.sourceReference.size() >= 12
         && data.territories is list && data.territories.size() <= 20 && (data.territories.size() == 0 || (data.territories[0] is string && data.territories[0].size() <= 16))
         && data.isLicensed is bool
         && data.licenseStatus in ['active', 'expired', 'revoked', 'pending']
@@ -173,6 +188,7 @@ service cloud.firestore {
         && isOwner(userId)
         && isValidUserProfile(incoming())
         && incoming().uid == request.auth.uid
+        && (!(request.auth.token.email is string) || incoming().email == request.auth.token.email)
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (incoming().role == 'viewer' || isAdmin());
