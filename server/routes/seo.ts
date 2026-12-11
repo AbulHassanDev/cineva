@@ -1,6 +1,6 @@
 import { Router, type Request, type Response } from 'express';
-import { getAllBaseTitles, getCategoriesList } from '../services/tmdbService.ts';
-import { resolveSiteUrl } from '../utils/siteUrl.ts';
+import { getAllBaseTitles, getCategoriesList } from '../services/tmdbService.js';
+import { resolveSiteUrl } from '../utils/siteUrl.js';
 
 function escapeXml(value: string): string {
   return value

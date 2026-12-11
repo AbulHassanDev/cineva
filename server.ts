@@ -3,9 +3,9 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
-import { apiRouter } from './server/routes/api.ts';
-import { seoRouter } from './server/routes/seo.ts';
-import { applySecurityHeaders } from './server/utils/security.ts';
+import { apiRouter } from './server/routes/api.js';
+import { seoRouter } from './server/routes/seo.js';
+import { applySecurityHeaders } from './server/utils/security.js';
 
 async function startServer() {
   const app = express();

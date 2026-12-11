@@ -3,10 +3,10 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/robots.txt", "destination": "/api/robots" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/api/((?!robots$|sitemap$).*)", "destination": "/api/index" },
-    { "source": "/((?!api/|assets/|_vercel/|favicon\\.svg).*)", "destination": "/index.html" }
+    { "source": "/robots.txt", "destination": "/api/index?__path=/robots.txt" },
+    { "source": "/sitemap.xml", "destination": "/api/index?__path=/sitemap.xml" },
+    { "source": "/api/:path*", "destination": "/api/index?__path=/api/:path*" },
+    { "source": "/((?!api/|assets/|_vercel/|robots\\.txt|sitemap\\.xml|favicon\\.svg).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

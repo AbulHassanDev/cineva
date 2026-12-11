@@ -1,7 +1,7 @@
-import { SEED_CONTENT_SOURCES } from '../data/seedCatalog.ts';
-import type { ContentSourceRecord, PlaybackEntitlementResponse } from '../types.ts';
-import { isSafeExternalHttpsUrl } from '../utils/security.ts';
-import { getTitleById } from './tmdbService.ts';
+import { SEED_CONTENT_SOURCES } from '../data/seedCatalog.js';
+import type { ContentSourceRecord, PlaybackEntitlementResponse } from '../types.js';
+import { isSafeExternalHttpsUrl } from '../utils/security.js';
+import { getTitleById } from './tmdbService.js';
 
 const sourceRegistry = new Map<string, ContentSourceRecord>(
   SEED_CONTENT_SOURCES.map((s) => [s.titleId, s])

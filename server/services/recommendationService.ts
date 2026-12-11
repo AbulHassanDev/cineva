@@ -1,7 +1,7 @@
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import type { TitleRecord } from '../types.ts';
-import { stripControlChars } from '../utils/security.ts';
-import { getAllBaseTitles, getHomeSections } from './tmdbService.ts';
+import type { TitleRecord } from '../types.js';
+import { stripControlChars } from '../utils/security.js';
+import { getAllBaseTitles, getHomeSections } from './tmdbService.js';
 
 export interface ChatTurnInput {
   role: 'user' | 'model';

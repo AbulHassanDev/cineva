@@ -1,5 +1,5 @@
-import type { CategoryRecord, TitleRecord, TitleType } from '../types.ts';
-import { SEED_CATEGORIES, SEED_TITLES } from '../data/seedCatalog.ts';
+import type { CategoryRecord, TitleRecord, TitleType } from '../types.js';
+import { SEED_CATEGORIES, SEED_TITLES } from '../data/seedCatalog.js';
 
 interface TmdbConfiguration {
   images?: {

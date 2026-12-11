@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { rateLimit, requireAdmin, requireAuth, type RequestWithAuth } from '../services/authMiddleware.ts';
-import { getRegisteredContentSources, upsertContentSource, verifyPlaybackEntitlement } from '../services/entitlementService.ts';
+import { rateLimit, requireAdmin, requireAuth, type RequestWithAuth } from '../services/authMiddleware.js';
+import { getRegisteredContentSources, upsertContentSource, verifyPlaybackEntitlement } from '../services/entitlementService.js';
 import {
   getAllBaseTitles,
   getCategoriesList,
@@ -13,18 +13,18 @@ import {
   isTmdbConfigured,
   searchCatalog,
   upsertAdminOverride,
-} from '../services/tmdbService.ts';
+} from '../services/tmdbService.js';
 import {
   GeminiServiceError,
   generateConversationalRecommendations,
-} from '../services/recommendationService.ts';
+} from '../services/recommendationService.js';
 import {
   isSafeExternalHttpsUrl,
   isSafeMediaReference,
   requireSameOrigin,
   stripControlChars,
-} from '../utils/security.ts';
-import type { TitleRecord } from '../types.ts';
+} from '../utils/security.js';
+import type { TitleRecord } from '../types.js';
 
 export const apiRouter = Router();
 

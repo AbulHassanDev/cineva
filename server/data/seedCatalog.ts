@@ -1,4 +1,4 @@
-import type { CategoryRecord, ContentSourceRecord, TitleRecord } from '../types.ts';
+import type { CategoryRecord, ContentSourceRecord, TitleRecord } from '../types.js';
 
 export const SEED_CATEGORIES: CategoryRecord[] = [
   {

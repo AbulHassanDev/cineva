@@ -27,15 +27,26 @@ function getAllowedAdminEmails(): Set<string> {
 }
 
 function getFirebaseProjectId(): string | null {
-  try {
-    const configPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
-    if (!fs.existsSync(configPath)) return null;
-    const raw = JSON.parse(fs.readFileSync(configPath, 'utf-8')) as { projectId?: string };
-    if (!raw.projectId || raw.projectId === 'remixed-project-id') return null;
-    return raw.projectId;
-  } catch {
-    return null;
+  const envProject = process.env.FIREBASE_PROJECT_ID?.trim() || process.env.VITE_FIREBASE_PROJECT_ID?.trim();
+  if (envProject) return envProject;
+
+  const candidates = [
+    path.resolve(process.cwd(), 'firebase-applet-config.json'),
+    new URL('../../firebase-applet-config.json', import.meta.url),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (!fs.existsSync(candidate)) continue;
+      const raw = JSON.parse(fs.readFileSync(candidate, 'utf-8')) as { projectId?: string };
+      if (raw.projectId && raw.projectId !== 'remixed-project-id') {
+        return raw.projectId;
+      }
+    } catch {
+      // Try next candidate
+    }
   }
+  return null;
 }
 
 function getAdminAuth() {
