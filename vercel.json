@@ -6,7 +6,7 @@
     { "source": "/robots.txt", "destination": "/api/index?__path=/robots.txt" },
     { "source": "/sitemap.xml", "destination": "/api/index?__path=/sitemap.xml" },
     { "source": "/api/:path*", "destination": "/api/index?__path=/api/:path*" },
-    { "source": "/((?!api/|assets/|_vercel/|robots\\.txt|sitemap\\.xml|favicon\\.svg).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|_vercel/|robots\\.txt|sitemap\\.xml|favicon\\.svg|googlef9b303f53cdb7bc1\\.html).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
