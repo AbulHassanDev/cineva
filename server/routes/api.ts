@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express from 'express';
 import { z } from 'zod';
 import { rateLimit, requireAdmin, requireAuth, type RequestWithAuth } from '../services/authMiddleware.js';
 import { getRegisteredContentSources, upsertContentSource, verifyPlaybackEntitlement } from '../services/entitlementService.js';
@@ -26,7 +26,7 @@ import {
 } from '../utils/security.js';
 import type { TitleRecord } from '../types.js';
 
-export const apiRouter = Router();
+export const apiRouter = express.Router();
 
 apiRouter.use(requireSameOrigin);
 

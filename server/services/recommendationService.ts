@@ -1,4 +1,3 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { TitleRecord } from '../types.js';
 import { stripControlChars } from '../utils/security.js';
 import { getAllBaseTitles, getHomeSections } from './tmdbService.js';
@@ -34,7 +33,7 @@ export class GeminiServiceError extends Error {
   }
 }
 
-function getAiClient(): GoogleGenAI {
+async function getAiClient() {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new GeminiServiceError(
@@ -43,14 +42,19 @@ function getAiClient(): GoogleGenAI {
       'GEMINI_KEY_MISSING'
     );
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
+  const { GoogleGenAI, ThinkingLevel, Type } = await import('@google/genai');
+  return {
+    ai: new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
       },
-    },
-  });
+    }),
+    ThinkingLevel,
+    Type,
+  };
 }
 
 function mapGeminiError(error: unknown): GeminiServiceError {
@@ -109,7 +113,7 @@ export async function generateConversationalRecommendations(opts: {
   messages: ChatTurnInput[];
   preferredLanguage?: string;
 }): Promise<RecommendationChatResult> {
-  const ai = getAiClient();
+  const { ai, ThinkingLevel, Type } = await getAiClient();
 
   let catalogPool = getAllBaseTitles();
   try {

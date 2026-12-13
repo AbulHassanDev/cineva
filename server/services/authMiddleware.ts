@@ -1,8 +1,6 @@
 import fs from 'fs';
 import path from 'path';
 import type { NextFunction, Request, Response } from 'express';
-import { getApp, getApps, initializeApp } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
 
 export interface AuthenticatedUser {
   uid: string;
@@ -50,9 +48,13 @@ function getFirebaseProjectId(): string | null {
   return 'grand-talent-hjlsj';
 }
 
-function getAdminAuth() {
+async function getAdminAuth() {
   const projectId = getFirebaseProjectId();
   if (!projectId) return null;
+  const [{ getApp, getApps, initializeApp }, { getAuth }] = await Promise.all([
+    import('firebase-admin/app'),
+    import('firebase-admin/auth'),
+  ]);
   const app = getApps().length ? getApp() : initializeApp({ projectId });
   return getAuth(app);
 }
@@ -73,7 +75,7 @@ export async function requireAuth(req: RequestWithAuth, res: Response, next: Nex
     return;
   }
 
-  const adminAuth = getAdminAuth();
+  const adminAuth = await getAdminAuth();
   if (!adminAuth) {
     res.status(503).json({
       error: 'Authentication verification unavailable',

@@ -1,4 +1,4 @@
-import { Router, type Request, type Response } from 'express';
+import express, { type Request, type Response } from 'express';
 import { getAllBaseTitles, getCategoriesList } from '../services/tmdbService.js';
 import { resolveSiteUrl } from '../utils/siteUrl.js';
 
@@ -68,6 +68,6 @@ export function sendSitemapXml(req: Request, res: Response): void {
   );
 }
 
-export const seoRouter = Router();
+export const seoRouter = express.Router();
 seoRouter.get('/robots.txt', sendRobotsTxt);
 seoRouter.get('/sitemap.xml', sendSitemapXml);
