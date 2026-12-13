@@ -3,7 +3,6 @@ import path from 'path';
 import type { NextFunction, Request, Response } from 'express';
 import { getApp, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import firebaseAppletConfig from '../../firebase-applet-config.json' with { type: 'json' };
 
 export interface AuthenticatedUser {
   uid: string;
@@ -48,12 +47,7 @@ function getFirebaseProjectId(): string | null {
       // Try next candidate
     }
   }
-  const bundledProjectId =
-    typeof firebaseAppletConfig?.projectId === 'string' &&
-    firebaseAppletConfig.projectId !== 'remixed-project-id'
-      ? firebaseAppletConfig.projectId
-      : null;
-  return bundledProjectId;
+  return 'grand-talent-hjlsj';
 }
 
 function getAdminAuth() {
